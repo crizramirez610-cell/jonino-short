@@ -36,7 +36,16 @@ jobs:
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 300
+   
     strategy:
+
+      - name: ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+
+
+
+    
       fail-fast: false
       max-parallel: 20
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}

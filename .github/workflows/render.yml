@@ -36,16 +36,7 @@ jobs:
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 300
-   
     strategy:
-
-      - name: ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-
-
-
-
-    
       fail-fast: false
       max-parallel: 20
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -54,6 +45,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Get the engine
         run: |
           curl -sL -o kit.zip "$RELEASE_ZIP" && unzip -q kit.zip

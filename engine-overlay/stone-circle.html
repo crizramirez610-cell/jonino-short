@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>JONINO: stone fishpond</title>
+<style>
+html,body{margin:0;background:#000;overflow:hidden}
+#stage canvas{display:block}
+/* captions: ONE word at a time, uppercase heavy sans, white on a black rounded pill, ~73% down the frame */
+#capwrap{position:absolute;left:0;right:0;top:900px;text-align:center;z-index:2}
+#cap{display:inline-block;background:rgba(0,0,0,0.88);color:#fff;font:800 44px/1 Poppins,Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif;
+  letter-spacing:0.5px;padding:11px 22px 12px;border-radius:18px;transform-origin:50% 50%}
+#cap:empty{display:none}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
+</head><body>
+<div id="stage"></div><div id="capwrap"><div id="cap"></div></div>
+<script type="module" src="./stone-circle.js"></script>
+</body></html>

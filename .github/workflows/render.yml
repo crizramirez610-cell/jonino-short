@@ -1,10 +1,16 @@
 name: Render Short
 on:
+  push:
+    paths:
+      - 'engine-overlay/**'
+      - 'shorts/**'
+      - 'ci/**'
+      - 'debug-times.txt'
   workflow_dispatch:
     inputs:
       page:
         description: "engine page (without .html)"
-        default: "hammock"
+        default: "stone-circle"
       frames:
         description: "total frames (30 fps; 64.2 s = 1927)"
         default: "1927"
@@ -13,11 +19,45 @@ on:
         default: "24"
       probe:
         description: "true = only render 3 test frames"
-        default: "true"
+        default: "false"
+permissions:
+  contents: write
 env:
   RELEASE_ZIP: https://github.com/tenaxtime/how-you-invented/releases/latest/download/how-you-invented.zip
 jobs:
+  debug:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Prepare engine
+        run: bash ci/prepare.sh
+      - name: Browser
+        working-directory: how-you-invented/engine
+        run: npm ci && npx --no-install playwright-core install --with-deps chromium
+      - name: Test stills
+        run: bash ci/debug.sh > debug-log.txt 2>&1 || true
+      - name: Save results back to the repo
+        run: |
+          mkdir -p debug && rm -f debug/*
+          cp debug-log.txt debug/log.txt || true
+          for f in how-you-invented/out/dbg/*.png; do
+            if [ -f "$f" ]; then ffmpeg -v error -y -i "$f" -vf scale=360:-1 -q:v 4 "debug/$(basename "${f%.png}").jpg" || true; fi
+          done
+          git config user.name "render-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add debug
+          git commit -m "debug output" || true
+          git pull --rebase || true
+          git push || true
   plan:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
@@ -35,7 +75,7 @@ jobs:
   render:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 340
     strategy:
       fail-fast: false
       max-parallel: 20
@@ -47,11 +87,8 @@ jobs:
           node-version: 20
       - name: ffmpeg
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - name: Get the engine
-        run: |
-          curl -sL -o kit.zip "$RELEASE_ZIP" && unzip -q kit.zip
-          cp -r engine-overlay/. how-you-invented/engine/ 2>/dev/null || true
-          mkdir -p how-you-invented/shorts && cp -r shorts/. how-you-invented/shorts/ 2>/dev/null || true
+      - name: Prepare engine
+        run: bash ci/prepare.sh
       - name: Browser
         working-directory: how-you-invented/engine
         run: npm ci && npx --no-install playwright-core install --with-deps chromium
@@ -64,4 +101,28 @@ jobs:
         with:
           name: part-${{ matrix.i }}
           path: how-you-invented/out/part_${{ matrix.i }}.mp4
-          
+  stitch:
+    needs: render
+    if: ${{ inputs.probe != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+      - name: Join parts, add voice if present
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          for f in $(ls parts/*/part_*.mp4 | sort -t_ -k2 -n); do echo "file '$PWD/$f'"; done > list.txt
+          ffmpeg -v error -f concat -safe 0 -i list.txt -c copy silent.mp4
+          AUDIO=$(ls shorts/stone-circle/voice.wav shorts/stone-circle/voice.mp3 2>/dev/null | head -1 || true)
+          if [ -n "$AUDIO" ]; then
+            ffmpeg -v error -y -i silent.mp4 -i "$AUDIO" -r 30 -c:v libx264 -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest JONINO_stone_circle.mp4
+          else
+            ffmpeg -v error -y -i silent.mp4 -r 30 -c:v libx264 -crf 17 -pix_fmt yuv420p JONINO_stone_circle.mp4
+          fi
+          ffprobe -v error -show_entries format=duration -of csv=p=0 JONINO_stone_circle.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JONINO_stone_circle
+          path: JONINO_stone_circle.mp4

@@ -1,0 +1,65 @@
+name: Render Short
+on:
+  workflow_dispatch:
+    inputs:
+      page:
+        description: "engine page (without .html)"
+        default: "hammock"
+      frames:
+        description: "total frames (30 fps; 64.2 s = 1927)"
+        default: "1927"
+      shards:
+        description: "parallel jobs"
+        default: "24"
+      probe:
+        description: "true = only render 3 test frames"
+        default: "true"
+env:
+  RELEASE_ZIP: https://github.com/tenaxtime/how-you-invented/releases/latest/download/how-you-invented.zip
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, math
+          n, k = int("${{ inputs.frames }}"), int("${{ inputs.shards }}")
+          if "${{ inputs.probe }}" == "true": n, k = 3, 1
+          per = math.ceil(n / k)
+          rows = [{"i": i, "f0": i * per, "f1": min(n, (i + 1) * per)} for i in range(k) if i * per < n]
+          print("matrix=" + json.dumps({"include": rows}))
+          PY
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Get the engine
+        run: |
+          curl -sL -o kit.zip "$RELEASE_ZIP" && unzip -q kit.zip
+          cp -r engine-overlay/. how-you-invented/engine/ 2>/dev/null || true
+          mkdir -p how-you-invented/shorts && cp -r shorts/. how-you-invented/shorts/ 2>/dev/null || true
+      - name: Browser
+        working-directory: how-you-invented/engine
+        run: npm ci && npx --no-install playwright-core install --with-deps chromium
+      - name: Render frames
+        working-directory: how-you-invented/engine
+        run: |
+          mkdir -p ../out
+          node run.mjs ${{ inputs.page }}.html film ../out/part_${{ matrix.i }}.mp4 ${{ matrix.f0 }} ${{ matrix.f1 }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.i }}
+          path: how-you-invented/out/part_${{ matrix.i }}.mp4
+          

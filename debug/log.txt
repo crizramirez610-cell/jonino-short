@@ -6,7 +6,7 @@
 + echo 'times 1.08,4.61,8.29,11.4,14.4,16.14,20.18,24.79,28.03,31.9,35.49,38.9,41.16,43.3,45.38,48.9,52.1,55.5,58.12,61.97'
 times 1.08,4.61,8.29,11.4,14.4,16.14,20.18,24.79,28.03,31.9,35.49,38.9,41.16,43.3,45.38,48.9,52.1,55.5,58.12,61.97
 ++ date +%s
-+ start=1797508295
++ start=1797508493
 + node run.mjs stone-circle.html stills ../out/dbg 1.08,4.61,8.29,11.4,14.4,16.14,20.18,24.79,28.03,31.9,35.49,38.9,41.16,43.3,45.38,48.9,52.1,55.5,58.12,61.97
 page: LOG mesh youxbody | mat youx.body | color ffffff | map true
 page: LOG mesh youxeyebrow001 | mat youx.eyebrow001 | color ffffff | map true
@@ -63,5 +63,5 @@ WROTE ../out/dbg/t_58.12.png
 still 61.97
 WROTE ../out/dbg/t_61.97.png
 ++ date +%s
-+ echo 'seconds 35'
-seconds 35
++ echo 'seconds 42'
+seconds 42

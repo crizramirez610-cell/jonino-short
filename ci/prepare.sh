@@ -4,6 +4,7 @@ unzip -q kit.zip
 cp -r engine-overlay/. how-you-invented/engine/
 mkdir -p how-you-invented/shorts
 cp -r shorts/. how-you-invented/shorts/
+python3 ci/patch.py
 # native 720x1280 (the reference size): 2.25x fewer pixels to draw than the engine default
 sed -i 's/W = 1080, H = 1920/W = 720, H = 1280/' how-you-invented/engine/stage.js
 sed -i 's/width: 1080, height: 1920/width: 720, height: 1280/' how-you-invented/engine/run.mjs

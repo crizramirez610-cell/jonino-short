@@ -2,12 +2,12 @@
 + mkdir -p ../out/dbg
 + '[' -s ../../debug-times.txt ']'
 ++ python3 -
-+ T=1.08,4.61,8.29,11.4,14.4,16.14,20.18,24.79,28.03,31.9,35.49,38.9,41.16,43.3,45.38,48.9,52.1,55.5,58.12,61.97
-+ echo 'times 1.08,4.61,8.29,11.4,14.4,16.14,20.18,24.79,28.03,31.9,35.49,38.9,41.16,43.3,45.38,48.9,52.1,55.5,58.12,61.97'
-times 1.08,4.61,8.29,11.4,14.4,16.14,20.18,24.79,28.03,31.9,35.49,38.9,41.16,43.3,45.38,48.9,52.1,55.5,58.12,61.97
++ T=1.08,4.67,8.32,11.38,14.42,16.09,20.06,24.73,27.94,31.64,35.23,38.67,40.97,43.09,45.1,48.59,51.75,55.18,57.75,61.51
++ echo 'times 1.08,4.67,8.32,11.38,14.42,16.09,20.06,24.73,27.94,31.64,35.23,38.67,40.97,43.09,45.1,48.59,51.75,55.18,57.75,61.51'
+times 1.08,4.67,8.32,11.38,14.42,16.09,20.06,24.73,27.94,31.64,35.23,38.67,40.97,43.09,45.1,48.59,51.75,55.18,57.75,61.51
 ++ date +%s
-+ start=1797508493
-+ node run.mjs stone-circle.html stills ../out/dbg 1.08,4.61,8.29,11.4,14.4,16.14,20.18,24.79,28.03,31.9,35.49,38.9,41.16,43.3,45.38,48.9,52.1,55.5,58.12,61.97
++ start=1797508913
++ node run.mjs stone-circle.html stills ../out/dbg 1.08,4.67,8.32,11.38,14.42,16.09,20.06,24.73,27.94,31.64,35.23,38.67,40.97,43.09,45.1,48.59,51.75,55.18,57.75,61.51
 page: LOG mesh youxbody | mat youx.body | color ffffff | map true
 page: LOG mesh youxeyebrow001 | mat youx.eyebrow001 | color ffffff | map true
 page: LOG mesh youxeyelashes01 | mat youx.eyelashes01 | color 2a1a12 | map true
@@ -24,44 +24,48 @@ GPU: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), Sw
 NOTE software rendering: no graphics card in use, so every frame is drawn by the CPU (10-60 s a frame). Stills and checks work; a whole film can take hours. On a computer with a graphics card, update its driver.
 still 1.08
 WROTE ../out/dbg/t_1.08.png
-still 4.61
-WROTE ../out/dbg/t_4.61.png
-still 8.29
-WROTE ../out/dbg/t_8.29.png
-still 11.4
-WROTE ../out/dbg/t_11.40.png
-still 14.4
-WROTE ../out/dbg/t_14.40.png
-still 16.14
-WROTE ../out/dbg/t_16.14.png
-still 20.18
-WROTE ../out/dbg/t_20.18.png
-still 24.79
-WROTE ../out/dbg/t_24.79.png
-still 28.03
-WROTE ../out/dbg/t_28.03.png
-still 31.9
-WROTE ../out/dbg/t_31.90.png
-still 35.49
-WROTE ../out/dbg/t_35.49.png
-still 38.9
-WROTE ../out/dbg/t_38.90.png
-still 41.16
-WROTE ../out/dbg/t_41.16.png
-still 43.3
-WROTE ../out/dbg/t_43.30.png
-still 45.38
-WROTE ../out/dbg/t_45.38.png
-still 48.9
-WROTE ../out/dbg/t_48.90.png
-still 52.1
-WROTE ../out/dbg/t_52.10.png
-still 55.5
-WROTE ../out/dbg/t_55.50.png
-still 58.12
-WROTE ../out/dbg/t_58.12.png
-still 61.97
-WROTE ../out/dbg/t_61.97.png
+still 4.67
+WROTE ../out/dbg/t_4.67.png
+still 8.32
+WROTE ../out/dbg/t_8.32.png
+still 11.38
+WROTE ../out/dbg/t_11.38.png
+still 14.42
+WROTE ../out/dbg/t_14.42.png
+still 16.09
+WROTE ../out/dbg/t_16.09.png
+still 20.06
+WROTE ../out/dbg/t_20.06.png
+still 24.73
+WROTE ../out/dbg/t_24.73.png
+still 27.94
+WROTE ../out/dbg/t_27.94.png
+still 31.64
+WROTE ../out/dbg/t_31.64.png
+still 35.23
+WROTE ../out/dbg/t_35.23.png
+still 38.67
+WROTE ../out/dbg/t_38.67.png
+still 40.97
+WROTE ../out/dbg/t_40.97.png
+still 43.09
+WROTE ../out/dbg/t_43.09.png
+still 45.1
+WROTE ../out/dbg/t_45.10.png
+still 48.59
+WROTE ../out/dbg/t_48.59.png
+still 51.75
+WROTE ../out/dbg/t_51.75.png
+still 55.18
+WROTE ../out/dbg/t_55.18.png
+still 57.75
+WROTE ../out/dbg/t_57.75.png
+still 61.51
+WROTE ../out/dbg/t_61.51.png
 ++ date +%s
-+ echo 'seconds 42'
-seconds 42
++ echo 'seconds 35'
+seconds 35
++ grep -o '"duration": [0-9.]*' ../shorts/stone-circle/timing.json
+"duration": 64.233
++ cd ../..
++ git add -f shorts/stone-circle/voice.mp3 shorts/stone-circle/words.json

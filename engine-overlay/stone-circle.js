@@ -6,6 +6,7 @@ import { makeMoves } from './moves.js';
 import { wear } from './wear.js';
 import { TIMING } from '../shorts/stone-circle/timing.js';
 import LOOK from '../shorts/stone-circle/look.js';
+import { T, SH } from './tune.js';
 
 const PI = Math.PI;
 const S = await makeStage({ sun: LOOK.sun, grade: LOOK.grade });
@@ -15,18 +16,19 @@ const { L, C, END } = S.clock(TIMING);
 let _s = 12345; const rnd = () => (_s = (_s * 16807) % 2147483647) / 2147483647;
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const wrapA = (a) => { a = (a + PI) % (2 * PI); if (a < 0) a += 2 * PI; return a - PI; };
+const ease = (u) => { u = clamp01(u); return u * u * (3 - 2 * u); };
 const canvasTex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(rep, rep); t.anisotropy = 8; return t; };
 const RC = V(0, 0, 7), R = 3.3;                 // ring centre and radius
 const GATE_A = PI / 2;                          // the gate faces the sea (+z)
 scene.fog = new THREE.Fog('#cfe4ee', 90, 520);
 
-// ------------------------------------------------------------ ground: sand shelf, then a slope into the sea
-const sandY = (z) => -Math.min(Math.max(z - 14, 0), 40) * 0.07;
+// ------------------------------------------------------------ ground: beach rising behind, flat shelf for the ring, slope into the sea
+const sandY = (z) => z < 3 ? Math.min(0.15 * (3 - z), 1.2) : -Math.min(Math.max(z - 14, 0), 40) * 0.07;
 const sandTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#c3ae92'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 9000; i++) { const v = 150 + rnd() * 90; g.fillStyle = `rgba(${v | 0},${(v * 0.9) | 0},${(v * 0.72) | 0},0.5)`; g.fillRect(rnd() * w, rnd() * h, 1.5, 1.5); } }, 160);
 sandTex.colorSpace = THREE.SRGBColorSpace;
-const sandGeo = new THREE.PlaneGeometry(500, 500, 1, 125); sandGeo.rotateX(-PI / 2);
+const sandGeo = new THREE.PlaneGeometry(500, 500, 1, 500); sandGeo.rotateX(-PI / 2);
 { const p = sandGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, sandY(p.getZ(i))); sandGeo.computeVertexNormals(); }
 const sand = new THREE.Mesh(sandGeo, new THREE.MeshStandardMaterial({ map: sandTex, roughness: 1 })); sand.receiveShadow = true; scene.add(sand);
 
@@ -39,7 +41,7 @@ const frondGeo = new THREE.PlaneGeometry(0.7, 3.4, 2, 8);
 const frondMat = new THREE.MeshStandardMaterial({ color: '#4a8a35', side: THREE.DoubleSide, roughness: 0.7 });
 const trunkMat = new THREE.MeshStandardMaterial({ color: '#7a6548', roughness: 0.95 });
 for (let i = 0; i < 44; i++) {
-  const x = -80 + rnd() * 160, z = -8 - rnd() * 26, h = 6 + rnd() * 5, g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.z = (rnd() - 0.5) * 0.4;
+  const x = -80 + rnd() * 160, z = -8 - rnd() * 26, h = 6 + rnd() * 5, g = new THREE.Group(); g.position.set(x, sandY(z), z); g.rotation.z = (rnd() - 0.5) * 0.4;
   const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, h, 8), trunkMat); tr.position.y = h / 2; tr.castShadow = true; g.add(tr);
   for (let k = 0; k < 10; k++) { const pv = new THREE.Group(); pv.position.y = h; pv.rotation.y = k * (2 * PI / 10) + rnd() * 0.3;
     const f = new THREE.Mesh(frondGeo, frondMat); f.rotation.x = PI / 2 - (0.35 + rnd() * 0.5); f.scale.setScalar(0.9 + rnd() * 0.5); pv.add(f); g.add(pv); }
@@ -52,15 +54,14 @@ const ripTex = (() => { const n = 256, c = document.createElement('canvas'); c.w
     im.data[k] = (-dx / l * 0.5 + 0.5) * 255; im.data[k + 1] = (-dy / l * 0.5 + 0.5) * 255; im.data[k + 2] = (1 / l * 0.5 + 0.5) * 255; im.data[k + 3] = 255; }
   g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
 const seaGeo = new THREE.PlaneGeometry(900, 600, 1, 40); seaGeo.rotateX(-PI / 2);
-{ const p = seaGeo.attributes.position, a = new THREE.Color('#86d9c7'), b = new THREE.Color('#1a7c9a'), c = new THREE.Color(), col = [];
+{ const p = seaGeo.attributes.position, a = new THREE.Color(T.sea.shallow), b = new THREE.Color(T.sea.deep), c = new THREE.Color(), col = [];
   for (let i = 0; i < p.count; i++) { c.copy(a).lerp(b, clamp01((p.getZ(i) + 300) / 140)); col.push(c.r, c.g, c.b); } seaGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); }
 ripTex.repeat.set(120, 80);
-const seaMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, transparent: true, opacity: 0.8, roughness: 0.06, metalness: 0, envMapIntensity: 1.5, normalMap: ripTex, normalScale: new THREE.Vector2(0.5, 0.5), depthWrite: false });
-const sea = new THREE.Mesh(seaGeo, seaMat); sea.position.set(0, 0.5, 297); scene.add(sea);
-const foamMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false });
-const foam = new THREE.Mesh(new THREE.PlaneGeometry(900, 1.4).rotateX(-PI / 2), foamMat); foam.position.set(0, 0.5, -3); scene.add(foam);
+const seaMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, transparent: true, opacity: T.sea.opacity, roughness: T.sea.rough, metalness: 0, envMapIntensity: T.sea.env, normalMap: ripTex, normalScale: new THREE.Vector2(T.sea.normal, T.sea.normal), depthWrite: false });
+const sea = new THREE.Mesh(seaGeo, seaMat); sea.position.set(0, 0.5, 292); scene.add(sea);   // starts at z = -8: it meets the rising beach
+const foam = new THREE.Mesh(new THREE.PlaneGeometry(900, 1.2).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55, depthWrite: false })); scene.add(foam);
 const pondTex = ripTex.clone(); pondTex.needsUpdate = true; pondTex.repeat.set(9, 9);
-const pond = new THREE.Mesh(new THREE.CircleGeometry(R - 0.3, 64).rotateX(-PI / 2), new THREE.MeshPhysicalMaterial({ color: '#3fb7a8', transparent: true, opacity: 0.72, roughness: 0.06, envMapIntensity: 1.4, normalMap: pondTex, normalScale: new THREE.Vector2(0.4, 0.4), depthWrite: false }));
+const pond = new THREE.Mesh(new THREE.CircleGeometry(R - 0.3, 64).rotateX(-PI / 2), new THREE.MeshPhysicalMaterial({ color: T.pond.color, transparent: true, opacity: T.pond.opacity, roughness: T.sea.rough, envMapIntensity: T.pond.env, normalMap: pondTex, normalScale: new THREE.Vector2(0.15, 0.15), depthWrite: false }));
 pond.position.copy(RC); scene.add(pond);
 const algae = new THREE.Mesh(new THREE.CircleGeometry(R - 0.4, 48).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: '#5b8a3a', transparent: true, opacity: 0, roughness: 1 }));
 algae.position.set(RC.x, 0.02, RC.z); scene.add(algae);
@@ -88,7 +89,7 @@ const stoneMesh = new THREE.InstancedMesh(stoneGeo, new THREE.MeshStandardMateri
 stoneMesh.castShadow = stoneMesh.receiveShadow = true; stoneMesh.frustumCulled = false;
 { const c = new THREE.Color(); stones.forEach((s, i) => { if (rnd() < 0.12) c.set('#cfcabc'); else c.setHSL(0.09 + rnd() * 0.05, 0.05, 0.11 + rnd() * 0.16); stoneMesh.setColorAt(i, c); }); }
 scene.add(stoneMesh);
-const D = new THREE.Object3D(), ease = (u) => u * u * (3 - 2 * clamp01(u));
+const D = new THREE.Object3D();
 function updateStones(t) {
   const tf = L(5) + 1.3, tr0 = L(6), tr1 = L(7) + 0.5, gapOpen = t > L(8) + 0.5;
   for (let i = 0; i < stones.length; i++) {
@@ -132,10 +133,10 @@ const fishBodyGeo = new THREE.SphereGeometry(1, 10, 8), fishTailGeo = new THREE.
 const fishMatA = new THREE.MeshStandardMaterial({ color: '#aeb9bd', roughness: 0.35, metalness: 0.3 }), fishMatB = new THREE.MeshStandardMaterial({ color: '#6f8790', roughness: 0.4, metalness: 0.2 });
 function makeFish(i) { const g = new THREE.Group(), body = new THREE.Mesh(fishBodyGeo, i % 3 ? fishMatA : fishMatB); body.scale.set(0.2, 0.06, 0.055); body.castShadow = true;
   const tail = new THREE.Mesh(fishTailGeo, fishMatB); tail.scale.set(0.05, 0.1, 0.012); tail.rotation.z = -PI / 2; tail.position.x = -0.06;
-  const pv = new THREE.Group(); pv.position.x = -0.18; pv.add(tail); g.add(body, pv); g.userData.tail = pv; return g; }
+  const pv = new THREE.Group(); pv.position.x = -0.18; pv.add(tail); g.add(body, pv); g.userData.tail = pv; g.rotation.order = 'YXZ'; return g; }
 const FISH = Array.from({ length: 26 }, (_, i) => { const g = makeFish(i); scene.add(g); const sa = rnd() * 2 * PI, sr = Math.sqrt(rnd()) * 2.5;
   return { g, big: i % 2 === 1, a0: rnd() * 2 * PI, ri: 0.6 + (i * 0.37) % 2.0, w: (0.35 + (i % 5) * 0.06) * (i % 3 === 0 ? -1 : 1), off: rnd() * 10, sx: RC.x + sr * Math.cos(sa), sz: RC.z + sr * Math.sin(sa), i }; });
-const basketFish = Array.from({ length: 4 }, (_, i) => { const g = makeFish(i + 30); g.scale.setScalar(1.3); g.position.set((i - 1.5) * 0.15, 0.08 + (i % 2) * 0.05, (i % 2 ? 0.1 : -0.1)); g.rotation.set(0, i * 1.1, 0.3); basketG.add(g); return g; });
+const basketFish = Array.from({ length: 4 }, (_, i) => { const g = makeFish(i + 30); g.scale.setScalar(1.3); g.position.set((i - 1.5) * 0.15, 0.08 + (i % 2) * 0.05, (i % 2 ? 0.1 : -0.1)); g.rotation.set(0.3, i * 1.1, 0); basketG.add(g); return g; });
 const swimAt = (f, t) => { const a = f.a0 + f.w * t, sg = Math.sign(f.w); return { x: RC.x + f.ri * Math.cos(a), z: RC.z + f.ri * Math.sin(a), hd: -Math.atan2(Math.cos(a) * sg, -Math.sin(a) * sg) }; };
 function updateFish(t, sy, py) {
   for (const f of FISH) { const g = f.g; let mode = 'hide', x = 0, y = 0, z = 0, hd = 0, sc = f.big ? 1.45 : 0.95;
@@ -152,7 +153,7 @@ function updateFish(t, sy, py) {
     if (mode === 'hide') { g.visible = false; continue; }
     g.visible = true; g.userData.tail.rotation.y = Math.sin(t * 11 + f.off) * 0.5; g.scale.setScalar(sc);
     if (mode === 'go') { g.position.set(x, y, z); g.rotation.set(0, hd, 0); }
-    else { const dec = Math.exp(-(t - L(3) - 1.2) * 0.35); g.position.set(f.sx, 0.05, f.sz); g.rotation.set(Math.sin(t * 9 + f.off) * 0.4 * dec, f.off, 1.3); g.userData.tail.rotation.y = Math.sin(t * 16 + f.off) * 0.7 * dec; g.visible = py < 0.12; }
+    else { const dec = Math.exp(-(t - L(3) - 1.2) * 0.35); g.position.set(f.sx, 0.05, f.sz); g.rotation.set(1.45 + Math.sin(t * 9 + f.off) * 0.35 * dec, f.off, 0); g.userData.tail.rotation.y = Math.sin(t * 16 + f.off) * 0.7 * dec; g.visible = py < 0.12; }
   }
 }
 
@@ -161,6 +162,7 @@ let _deck = false;
 const M = makeMoves({ place: S.place, groundAt: (x, z) => (_deck && Math.abs(x) < 1.2 && z > 10.6 && z < 12.3) ? 0.55 : 0 });
 const { you } = await S.castFrom(LOOK);
 try { wear(you, 'cap', { color: '#f2b705' }); } catch (e) { console.log('LOG wear failed', e.message); }
+you.root.traverse((o) => { if (o.isMesh) console.log('LOG mesh', o.name, '| mat', o.material && o.material.name, '| color', o.material && o.material.color ? o.material.color.getHexString() : '-', '| map', !!(o.material && o.material.map)); });
 const shovel = new THREE.Group(); { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.25, 6), wood), b = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.26, 0.02), new THREE.MeshStandardMaterial({ color: '#8f979c', metalness: 0.6, roughness: 0.4 }));
   h.position.y = 0.62; b.position.y = -0.02; shovel.add(h, b); shovel.rotation.set(0.35, 0.4, 0.15); shovel.position.set(-1.7, 0.12, 3.9); shovel.visible = false; scene.add(shovel); }
 const mound = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), new THREE.MeshStandardMaterial({ color: '#b9a283', roughness: 1 })); mound.scale.set(1.2, 0.35, 1); mound.position.set(-2.9, 0.05, 3.0); mound.visible = false; scene.add(mound);
@@ -170,32 +172,11 @@ const face = (x, z) => Math.atan2(RC.x - x, RC.z - z);
 const WK = Array(20).fill(null);
 WK[0] = [-0.5, 2.4, 0]; WK[1] = [-1.8, 3.3, face(-1.8, 3.3)]; WK[6] = [2.8, 5.0, face(2.8, 5.0)]; WK[14] = [-2.3, 3.4, face(-2.3, 3.4)];
 WK[17] = [0, 11.5, PI]; WK[18] = [0, 11.5, PI]; WK[19] = [0.9, 11.6, PI + 0.5];
-const SH = [
-  { p: [[-0.6, 1.5, 0.6], [0.2, 1.45, 1.6]], l: [[0, 0.9, 12], [0, 0.9, 12]], f: 44 },
-  { p: [[-3.4, 0.75, 2.0], [-2.2, 0.8, 3.2]], l: [[0.2, 0.3, 7], [0.4, 0.3, 7]], f: 44 },
-  { p: [[0.2, 9.5, 9.0], [0.1, 8.0, 8.6]], l: [[0, 0, 7], [0, 0, 7]], f: 50 },
-  { p: [[0.3, 1.3, 14.0], [0.2, 1.1, 12.4]], l: [[0, 0.3, 6], [0, 0.25, 6]], f: 46 },
-  { p: [[1.3, 0.55, 5.0], [0.9, 0.45, 5.5]], l: [[0, 0.1, 7], [0, 0.1, 7]], f: 40 },
-  { p: [[-5.5, 1.7, 3.0], [-4.5, 1.5, 3.6]], l: [[0, 0.8, 9.5], [0, 0.7, 8.5]], f: 46 },
-  { p: [[-3.2, 1.3, 2.6], [-1.8, 1.3, 3.6]], l: [[0.6, 0.7, 7], [0.6, 0.7, 7]], f: 44 },
-  { p: [[7.0, 1.5, 12.0], [5.5, 1.5, 11.0]], l: [[0, 0.7, 8.5], [0, 0.7, 8.5]], f: 46 },
-  { p: [[0.2, 8.5, 10.0], [0.1, 7.0, 9.4]], l: [[0, 0.4, 7.6], [0, 0.4, 7.6]], f: 50 },
-  { p: [[0.8, 1.0, 13.6], [0.3, 0.95, 12.8]], l: [[0, 0.5, 10.3], [0, 0.5, 10.3]], f: 42 },
-  { p: [[3.8, 3.6, 14.0], [2.6, 3.0, 12.6]], l: [[0, 0.2, 9.4], [0, 0.2, 9.4]], f: 44 },
-  { p: [[0.5, 0.4, 11.5], [0.2, 0.38, 11.0]], l: [[0, 0.35, 10.0], [0, 0.35, 10.0]], f: 46 },
-  { p: [[-0.9, 0.45, 8.9], [-0.6, 0.42, 9.2]], l: [[0, 0.3, 10.2], [0, 0.3, 10.2]], f: 46 },
-  { p: [[-5.2, 2.6, 10.5], [-4.0, 2.3, 9.5]], l: [[0, 0.3, 7], [0, 0.3, 7]], f: 46 },
-  { p: [[-0.5, 1.3, 1.0], [0.5, 1.25, 1.4]], l: [[-2.2, 0.9, 3.3], [-2.2, 0.9, 3.3]], f: 44 },
-  { p: [[0.2, 6.0, 11.5], [0.1, 5.0, 11.0]], l: [[0, 0, 7.4], [0, 0, 7.4]], f: 50 },
-  { p: [[3.6, 1.2, 4.8], [2.2, 1.1, 5.8]], l: [[0, 0.2, 7], [0, 0.2, 7]], f: 46 },
-  { p: [[-3.2, 1.7, 14.2], [-2.4, 1.7, 13.2]], l: [[0, 1.2, 10.3], [0, 1.2, 10.3]], f: 44 },
-  { p: [[-4.2, 1.7, 14.0], [-3.2, 2.3, 13.0]], l: [[0, 1.5, 10.3], [0, 1.8, 10.3]], f: 44 },
-  { p: [[0, 3.0, 22.0], [0, 3.8, 26.0]], l: [[0, 0.8, 7], [0, 0.8, 7]], f: 42 },
-];
 const shotAt = (t) => { let i = 0; for (let k = 0; k < TIMING.lines.length; k++) if (t >= C(k)) i = k; return i; };
 function world(t, i) {
   const sy = seaY(t), py = pondY(t);
-  sea.position.y = sy; foam.position.y = sy + 0.01; ripTex.offset.set(t * 0.012, t * 0.02); pondTex.offset.set(-t * 0.02, t * 0.015);
+  sea.position.y = sy; ripTex.offset.set(t * 0.012, t * 0.02); pondTex.offset.set(-t * 0.02, t * 0.015);
+  foam.visible = sy > 0.02; foam.position.set(0, sy + 0.012, 3 - sy / 0.15);
   pond.visible = t > L(1) + 1 && py > 0.03; pond.position.y = py + 0.006;
   algae.material.opacity = 0.75 * ss(L(15), L(15) + 2.5, t); algae.visible = algae.material.opacity > 0.01 && py > 0.1;
   const wu = (t - L(5)) / 1.4; waveMesh.visible = t > L(5) && t < L(5) + 2.6;

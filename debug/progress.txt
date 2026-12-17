@@ -1,12 +1,12 @@
 + for i in 0 1 2 3
 + tail -n 1 ../out/film/part_0.log
-frame 30 (0-482) 7368 ms/frame
+frame 50 (0-482) 7156 ms/frame
 + for i in 0 1 2 3
 + tail -n 1 ../out/film/part_1.log
-frame 515 (482-964) 6789 ms/frame
+frame 533 (482-964) 6666 ms/frame
 + for i in 0 1 2 3
 + tail -n 1 ../out/film/part_2.log
-frame 994 (964-1446) 7877 ms/frame
+frame 1009 (964-1446) 7730 ms/frame
 + for i in 0 1 2 3
 + tail -n 1 ../out/film/part_3.log
-frame 1473 (1446-1927) 8325 ms/frame
+frame 1488 (1446-1927) 8260 ms/frame

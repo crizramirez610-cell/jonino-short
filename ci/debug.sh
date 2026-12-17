@@ -15,3 +15,7 @@ echo "times $T"
 start=$(date +%s)
 node run.mjs stone-circle.html stills ../out/dbg "$T" || true
 echo "seconds $(( $(date +%s) - start ))"
+grep -o '"duration": [0-9.]*' ../shorts/stone-circle/timing.json || true
+cd ../..
+# keep the narration in the repo so every render job uses the same audio
+git add -f shorts/stone-circle/voice.mp3 shorts/stone-circle/words.json || true

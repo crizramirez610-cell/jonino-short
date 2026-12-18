@@ -18,3 +18,9 @@ if [ -f shorts/stone-circle/words.json ]; then
 else
   python3 how-you-invented/scripts/timing.py how-you-invented/shorts/stone-circle --rate 3.3515
 fi
+# render jobs only: save each finished piece into the repo (parts/)
+if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+  chmod +x ci/bin/node
+  echo "REAL_NODE=$(command -v node)" >> "$GITHUB_ENV"
+  echo "$PWD/ci/bin" >> "$GITHUB_PATH"
+fi

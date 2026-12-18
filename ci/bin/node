@@ -1,0 +1,23 @@
+#!/bin/bash
+# Wrapper around node for the 24 render jobs: after a film piece is rendered, save it into the repo (parts/) so it can be joined into the final video.
+REAL="${REAL_NODE:-/usr/bin/node}"
+case "$*" in
+  *run.mjs*film*)
+    "$REAL" "$@"; rc=$?
+    if [ $rc -eq 0 ]; then
+      out=""; for a in "$@"; do case "$a" in *.mp4) out="$a";; esac; done
+      abs=$(realpath "$out" 2>/dev/null)
+      if [ -f "$abs" ]; then
+        cd "$GITHUB_WORKSPACE" || exit $rc
+        git config user.name render-bot; git config user.email bot@users.noreply.github.com
+        mkdir -p parts; cp "$abs" "parts/$(basename "$abs")"
+        git add -f parts; git commit -qm "part $(basename "$abs")" || true
+        for k in 1 2 3 4 5 6 7 8 9 10; do
+          if git pull -q --rebase && git push -q; then echo "saved $(basename "$abs") to repo"; break; fi
+          sleep $(( RANDOM % 12 + 3 ))
+        done
+      fi
+    fi
+    exit $rc ;;
+  *) exec "$REAL" "$@" ;;
+esac
